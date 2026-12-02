@@ -55,16 +55,16 @@ const player=makeCar(0xff6048);const rivals=[makeCar(0x37b9ff),makeCar(0xffd447)
 const keys={};let touch={};let running=false,finished=false,elapsed=0,last=0,lap=1,nitro=100,angle=0,speed=0,lane=0;
 const ai=[{a:-.18,s:.105},{a:-.34,s:.102},{a:-.5,s:.1}];
 function point(a,r=15.5){return new THREE.Vector3(Math.cos(a)*r*1.35,.12,Math.sin(a)*r)}
-function orientCar(car,a,r){const p=point(a,r);car.position.copy(p);car.rotation.y=-a}
+function orientCar(car,a,r){const p=point(a,r);car.position.copy(p);car.rotation.y=a+Math.PI}
 function update(dt){const left=keys.ArrowLeft||keys.KeyA||touch.left,right=keys.ArrowRight||keys.KeyD||touch.right,go=keys.ArrowUp||keys.KeyW||touch.go,brake=keys.ArrowDown||keys.KeyS||touch.brake,boost=(keys.Space||touch.boost)&&nitro>0;
 speed+=go?.0018*dt:0;speed-=brake?.0024*dt:0;speed*=Math.pow(.992,dt);speed=Math.max(0,Math.min(boost?.19:.135,speed));if(boost&&go)nitro=Math.max(0,nitro-.42*dt);else nitro=Math.min(100,nitro+.11*dt);
 lane+=(right?1:0)-(left?1:0);lane*=Math.pow(.94,dt);angle+=speed*dt*(left||right?1:1);const old=player.userData.lastA??angle;player.userData.lastA=angle;
 const radius=15.5+Math.max(-3.1,Math.min(3.1,lane*2.4));orientCar(player,angle,radius);
-player.rotation.y=-angle-(right?.12:0)+(left?.12:0);
+player.rotation.y=angle+Math.PI+(right?.12:0)-(left?.12:0);
 ai.forEach((v,i)=>{v.a+=v.s*dt*(.65+speed*2.5);orientCar(rivals[i],v.a,15.5+(i-1)*1.6)});
 const wrapped=(angle%(Math.PI*2)+Math.PI*2)%(Math.PI*2);const currentLap=Math.floor(angle/(Math.PI*2))+1;if(currentLap>lap){lap=currentLap;document.querySelector('#lap').textContent=Math.min(lap,3)+'/3';if(lap>3)endRace()}
 const standings=[{p:wrapped+Math.floor(angle/(Math.PI*2))*Math.PI*2,player:true},...ai.map(v=>({p:v.a,player:false}))].sort((a,b)=>b.p-a.p);document.querySelector('#pos').textContent=(standings.findIndex(v=>v.player)+1)+'/4';
-const pos=player.position;const forward=new THREE.Vector3(Math.sin(angle),0,-Math.cos(angle));const desired=pos.clone().add(forward.clone().multiplyScalar(-9)).add(new THREE.Vector3(0,5.5,0));camera.position.lerp(desired,.12);const look=pos.clone().add(forward.clone().multiplyScalar(5)).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);
+const pos=player.position;const forward=new THREE.Vector3(-Math.sin(angle),0,Math.cos(angle));const desired=pos.clone().add(forward.clone().multiplyScalar(-9)).add(new THREE.Vector3(0,5.5,0));camera.position.lerp(desired,.12);const look=pos.clone().add(forward.clone().multiplyScalar(5)).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);
 }
 function animate(now){if(!running)return;const dt=Math.min(2,(now-last)/16.67);last=now;elapsed+=dt/60;document.querySelector('#time').textContent=elapsed.toFixed(1);update(dt);renderer.render(scene,camera);requestAnimationFrame(animate)}
 function endRace(){running=false;finished=true;document.querySelector('#message').style.display='grid';document.querySelector('.panel').innerHTML='<h1>🏁 ¡META!</h1><p>¡Terminaste las 3 vueltas!</p><button id="again">OTRA CARRERA</button>';document.querySelector('#again').onclick=reset}
